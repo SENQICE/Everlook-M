@@ -1,0 +1,110 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+ xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+ xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+ x:Class="Everlook_M.MainPage"
+ Background="{StaticResource BlackGradient}">
+
+ <ContentPage.Resources>
+ <LinearGradientBrush x:Key="BlackGradient">
+ <GradientStop Color="#000000" Offset="0"/>
+ <GradientStop Color="#111111" Offset="0.5"/>
+ <GradientStop Color="#000000" Offset="1"/>
+ </LinearGradientBrush>
+ <Style TargetType="Label">
+ <Setter Property="TextColor" Value="White"/>
+ </Style>
+ </ContentPage.Resources>
+
+ <!-- Use AbsoluteLayout so overlay play control can be placed on top -->
+ <AbsoluteLayout>
+
+ <!-- Main content background grid -->
+ <Grid AbsoluteLayout.LayoutBounds="0,0,1,1" AbsoluteLayout.LayoutFlags="All">
+ <Grid.RowDefinitions>
+ <RowDefinition Height="Auto" />
+ <RowDefinition Height="*" />
+ <RowDefinition Height="Auto" />
+ </Grid.RowDefinitions>
+
+ <!-- 顶部图片，支持左右滑动切换电台 -->
+ <Image x:Name="TopPicImage"
+ Grid.Row="0"
+ Source="jpradio.png"
+ Aspect="AspectFit"
+ HeightRequest="180"
+ Margin="0,38,0,0"
+ HorizontalOptions="Center">
+ <Image.GestureRecognizers>
+ <SwipeGestureRecognizer Direction="Left" Swiped="OnTopPicSwipedLeft" />
+ <SwipeGestureRecognizer Direction="Right" Swiped="OnTopPicSwipedRight" />
+ </Image.GestureRecognizers>
+ </Image>
+
+ <!-- 底部信息区 (moved to Row2) -->
+ <VerticalStackLayout Grid.Row="2" Padding="20" Spacing="12">
+ <Label x:Name="StatusLabel" Text="准备就绪" FontSize="16" HorizontalTextAlignment="Center" />
+ <Label x:Name="SleepCountdownLabel" Text="" FontSize="14" Opacity="0.8" HorizontalTextAlignment="Center" />
+ <BoxView HeightRequest="1" BackgroundColor="#2C3136" Margin="0,8,0,0"/>
+ <Slider x:Name="VolumeSlider" Minimum="0" Maximum="1" Value="1" ValueChanged="OnVolumeChanged"/>
+
+ <!-- 操作按钮：睡眠计时 +预定模式 并排 -->
+ <Grid ColumnSpacing="10" HorizontalOptions="Center">
+ <Grid.ColumnDefinitions>
+ <ColumnDefinition Width="Auto" />
+ <ColumnDefinition Width="Auto" />
+ </Grid.ColumnDefinitions>
+ <Button Grid.Column="0"
+ Text="睡眠计时"
+ BackgroundColor="#222222"
+ TextColor="White"
+ CornerRadius="16"
+ Padding="4,5"
+ FontSize="12"
+ WidthRequest="100"
+ Clicked="OnSleepClicked"
+ HorizontalOptions="Center"/>
+ <Button Grid.Column="1"
+ Text="预定模式"
+ BackgroundColor="#222222"
+ TextColor="White"
+ CornerRadius="16"
+ Padding="4,5"
+ FontSize="12"
+ WidthRequest="100"
+ Clicked="OnScheduleClicked"
+ HorizontalOptions="Center"/>
+ </Grid>
+
+ <Label Text="www.senzx.net" HorizontalTextAlignment="Center" Opacity="0.8" />
+
+ <!-- Hidden MediaElement for streaming (no Source in XAML to avoid autoplay) -->
+ <toolkit:MediaElement x:Name="Player"
+ IsVisible="False"
+ MediaOpened="OnMediaOpened"
+ MediaEnded="OnMediaEnded"
+ MediaFailed="OnMediaFailed"
+ StateChanged="OnMediaStateChanged"/>
+ </VerticalStackLayout>
+
+ </Grid>
+
+ <!-- Overlay: centered play/pause control placed above all other content -->
+ <Grid AbsoluteLayout.LayoutBounds="0.5,0.5,180,180" AbsoluteLayout.LayoutFlags="PositionProportional" InputTransparent="False">
+ <!--只保留中心播放图标，确保引用 play.svg 并设置合适尺寸 -->
+ <Image x:Name="PlayPauseImage"
+ Source="play.png"
+ Aspect="AspectFit"
+ WidthRequest="60" HeightRequest="60"
+ Opacity="1"
+ IsVisible="True"
+ ZIndex="1000"
+ HorizontalOptions="Center" VerticalOptions="Center">
+ <Image.GestureRecognizers>
+ <TapGestureRecognizer x:Name="PlayPauseTap" Tapped="OnPlayStopTapped" />
+ </Image.GestureRecognizers>
+ </Image>
+ </Grid>
+
+ </AbsoluteLayout>
+</ContentPage>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<toolkit:Popup
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+    x:Class="Everlook_M.SleepTimerPopup">
+    <VerticalStackLayout Padding="20" Spacing="16" HorizontalOptions="Center" VerticalOptions="Center">
+        <Label Text="睡眠定时" FontSize="18" HorizontalTextAlignment="Center" HorizontalOptions="Center"/>
+        <Button Text="10分钟" HorizontalOptions="Center" Clicked="OnOptionClicked"/>
+        <Button Text="20分钟" HorizontalOptions="Center" Clicked="OnOptionClicked"/>
+        <Button Text="30分钟" HorizontalOptions="Center" Clicked="OnOptionClicked"/>
+        <Button Text="1小时" HorizontalOptions="Center" Clicked="OnOptionClicked"/>
+        <Button Text="自定义" HorizontalOptions="Center" Clicked="OnOptionClicked"/>
+        <Button Text="取消睡眠" HorizontalOptions="Center" Clicked="OnCancelClicked"/>
+    </VerticalStackLayout>
+</toolkit:Popup>
