@@ -4,7 +4,8 @@
       "path": "pages/index/index",
       "style": {
         "navigationBarTitleText": "Everlook Radio",
-        "navigationStyle": "default"
+        "navigationStyle": "default",
+        "enablePullDownRefresh": false
       }
     }
   ],
@@ -12,5 +13,10 @@
     "navigationBarTextStyle": "white",
     "navigationBarBackgroundColor": "#000000",
     "backgroundColor": "#000000"
+  },
+  "h5": {
+    "static": {
+      "staticPath": "/static"
+    }
   }
 }

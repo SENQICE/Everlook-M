@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+ <TargetFramework>net9.0-ios</TargetFramework>
+ <OutputType>Exe</OutputType>
+ <UseMaui>true</UseMaui>
+ <SingleProject>true</SingleProject>
+ <ImplicitUsings>enable</ImplicitUsings>
+ <Nullable>enable</Nullable>
+ <RootNamespace>Everlook_M</RootNamespace>
+ <ApplicationTitle>Everlook iOS</ApplicationTitle>
+ <ApplicationId>com.companyname.everlookm.ios</ApplicationId>
+ <ApplicationDisplayVersion>1.1</ApplicationDisplayVersion>
+ <ApplicationVersion>1</ApplicationVersion>
+ <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+ </PropertyGroup>
+
+ <ItemGroup>
+ <!-- Link shared XAML pages -->
+ <MauiXaml Include="..\App.xaml" Link="App.xaml" />
+ <MauiXaml Include="..\MainPage.xaml" Link="MainPage.xaml" />
+ <MauiXaml Include="..\AppShell.xaml" Link="AppShell.xaml" />
+ <MauiXaml Include="..\SleepTimerPopup.xaml" Link="SleepTimerPopup.xaml" />
+ </ItemGroup>
+
+ <ItemGroup>
+ <!-- Link shared code-behind and helpers -->
+ <Compile Include="..\MainPage.xaml.cs" Link="MainPage.xaml.cs" />
+ <Compile Include="..\AppShell.xaml.cs" Link="AppShell.xaml.cs" />
+ <Compile Include="..\SleepTimerPopup.xaml.cs" Link="SleepTimerPopup.xaml.cs" />
+ <Compile Include="..\GlobalXmlns.cs" Link="GlobalXmlns.cs" />
+ <Compile Include="..\MauiProgram.cs" Link="MauiProgram.cs" />
+ </ItemGroup>
+
+ <ItemGroup>
+ <!-- iOS platform specific files -->
+ <Compile Include="..\Platforms\iOS\AppDelegate.cs" Link="Platforms\iOS\AppDelegate.cs" />
+ </ItemGroup>
+
+ <ItemGroup>
+ <!-- Images/Icons/Resources -->
+ <MauiIcon Include="..\Resources\AppIcon\appicon.png" Link="Resources\AppIcon\appicon.png" />
+ <MauiImage Include="..\Resources\Images\toppic.png" Link="Resources\Images\toppic.png" />
+ <MauiImage Include="..\Resources\Images\play.png" Link="Resources\Images\play.png" />
+ <MauiImage Include="..\Resources\Images\stop.png" Link="Resources\Images\stop.png" />
+ <MauiImage Include="..\Resources\Images\load.png" Link="Resources\Images\load.png" />
+ <MauiImage Include="..\Resources\Images\**\*.*" Link="Resources\Images\%(RecursiveDir)%(Filename)%(Extension)" Condition="Exists('..\\Resources\\Images')" />
+ </ItemGroup>
+
+ <ItemGroup>
+ <!-- Styles and other XAML resources if present -->
+ <MauiXaml Include="..\Resources\Styles\Colors.xaml" Link="Resources\Styles\Colors.xaml" Condition="Exists('..\\Resources\\Styles\\Colors.xaml')" />
+ <MauiXaml Include="..\Resources\Styles\Styles.xaml" Link="Resources\Styles\Styles.xaml" Condition="Exists('..\\Resources\\Styles\\Styles.xaml')" />
+ </ItemGroup>
+
+ <ItemGroup>
+ <PackageReference Include="CommunityToolkit.Maui" Version="*" />
+ </ItemGroup>
+
+ <PropertyGroup>
+ <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+ </PropertyGroup>
+</Project>

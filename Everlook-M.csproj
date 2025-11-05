@@ -14,7 +14,7 @@
 		<ApplicationTitle>Everlook</ApplicationTitle>
 		<ApplicationId>com.companyname.everlookm</ApplicationId>
 
-		<ApplicationDisplayVersion>1.1</ApplicationDisplayVersion>
+		<ApplicationDisplayVersion>1.1.1</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
 
 		<WindowsPackageType>None</WindowsPackageType>
@@ -43,6 +43,10 @@
 
 		<MauiFont Include="Resources\Fonts\*" />
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <None Include="Everlook-M-IOS\Everlook-M-IOS.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

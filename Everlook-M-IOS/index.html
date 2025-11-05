@@ -9,12 +9,26 @@
         '<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0' +
         (coverSupport ? ', viewport-fit=cover' : '') + '" />')
     </script>
-    <title></title>
+    <title>Everlook</title>
     <!--preload-links-->
     <!--app-context-->
+    <style>
+      html,body,#app{height:100%}
+      body{margin:0;background:#000;color:#fff}
+      #errbox{position:fixed;left:0;right:0;bottom:0;background:rgba(255,0,0,.15);color:#fff;font:14px/1.5 monospace;padding:8px;display:none;z-index:99999;white-space:pre-wrap}
+    </style>
   </head>
   <body>
-    <div id="app"><!--app-html--></div>
+    <div id="app">加载中...</div>
+    <div id="errbox"></div>
+    <script>
+      (function(){
+        const box = document.getElementById('errbox');
+        function show(msg){ if(!box) return; box.style.display='block'; box.textContent = String(msg||''); }
+        window.addEventListener('error', e=>{ show(e.error && e.error.stack || e.message); });
+        window.addEventListener('unhandledrejection', e=>{ show((e.reason && (e.reason.stack||e.reason.message)) || String(e.reason)); });
+      })();
+    </script>
     <script type="module" src="/main.js"></script>
   </body>
 </html>

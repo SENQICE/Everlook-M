@@ -5,8 +5,12 @@ using CommunityToolkit.Maui.Views;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Controls.Shapes;
+using Microsoft.Maui.Networking; // for Connectivity, NetworkAccess
+using Microsoft.Maui.Devices; // for DeviceDisplay
+using Microsoft.Maui.Layouts; // for AbsoluteLayoutFlags
 using System;
 using System.Threading.Tasks;
+using System.Diagnostics;
 
 namespace Everlook_M
 {
@@ -41,6 +45,10 @@ namespace Everlook_M
 
         // Add at fields section
         bool _isRetuning = false;
+
+        // 新增：HLS失败重试计数（修复 CS0103）
+        int _failRetry =0;
+        const int FailRetryMax =3;
 
         // 新机制：状态驱动缓冲判定所需字段
         DateTime _lastProgressAt = DateTime.MinValue; // 最近一次监测到 Position 推进的时间
@@ -81,6 +89,8 @@ namespace Everlook_M
         public MainPage()
         {
             InitializeComponent();
+            // 将背景画刷在代码中绑定，避免 XAML 编译器时序问题
+            this.SetDynamicResource(VisualElement.BackgroundProperty, "BlackGradient");
             _isPlaying = false;
             UpdateStatus("准备就绪");
             UpdateNotification("Welcome to Everlook Radio!");
@@ -120,6 +130,7 @@ namespace Everlook_M
             PlayPauseImage.IsVisible = true;
             // 禁用点击，在连接/重连中不可点击
             PlayPauseImage.IsEnabled = false;
+            PlayPauseImage.Opacity = 0.5;
             _isConnecting = true;
             StartLoadingAnimation();
         }
@@ -176,6 +187,57 @@ namespace Everlook_M
             {
                 System.Diagnostics.Debug.WriteLine("OnAppearing error: " + ex);
             }
+
+            //订阅方向变化
+            DeviceDisplay.MainDisplayInfoChanged += OnDisplayInfoChanged;
+            // 初次进入时也调整一次
+            AdjustForOrientation(DeviceDisplay.MainDisplayInfo);
+        }
+
+        protected override void OnDisappearing()
+        {
+            base.OnDisappearing();
+            DeviceDisplay.MainDisplayInfoChanged -= OnDisplayInfoChanged;
+        }
+
+        void OnDisplayInfoChanged(object? sender, DisplayInfoChangedEventArgs e)
+        {
+            AdjustForOrientation(e.DisplayInfo);
+        }
+
+        void AdjustForOrientation(DisplayInfo info)
+        {
+            var isLandscape = info.Orientation == DisplayOrientation.Landscape;
+            if (PlayOverlay == null || TopPicImage == null) return;
+
+            // Reset any Grid placement first
+            Grid.SetColumn(TopPicImage,0);
+            Grid.SetColumnSpan(TopPicImage, isLandscape ?1 :2);
+
+            if (!isLandscape)
+            {
+                //竖屏：恢复原中心位置
+                AbsoluteLayout.SetLayoutBounds(PlayOverlay, new Rect(0.5,0.5,180,180));
+                AbsoluteLayout.SetLayoutFlags(PlayOverlay, AbsoluteLayoutFlags.PositionProportional);
+                TopPicImage.Margin = new Thickness(0,38,0,0);
+                TopPicImage.HorizontalOptions = LayoutOptions.Center;
+                TopPicImage.VerticalOptions = LayoutOptions.Start;
+                TopPicImage.HeightRequest =180;
+                return;
+            }
+
+            // 横屏（车机模式需求）：
+            //1) TopPic 缩小到原来的2/3，并放在左侧横线（左列）上方中间
+            TopPicImage.Margin = new Thickness(0,10,0,0);
+            TopPicImage.HorizontalOptions = LayoutOptions.Center;
+            TopPicImage.VerticalOptions = LayoutOptions.Start;
+            TopPicImage.HeightRequest =120; //180 的2/3
+
+            //2) 播放按钮向右移动3 个位置，再向上1 个位置，近似为右侧正中间
+            // 使用比例坐标：屏幕横向分三部分，按钮在右侧上方空位的中间
+            //取右列靠中上方，大致 (0.83,0.33)
+            AbsoluteLayout.SetLayoutBounds(PlayOverlay, new Rect(0.83,0.33,180,180));
+            AbsoluteLayout.SetLayoutFlags(PlayOverlay, AbsoluteLayoutFlags.PositionProportional);
         }
 
         // Update UpdateStation to fully reset and avoid spinner during retune
@@ -277,26 +339,6 @@ namespace Everlook_M
                 // 停止：结束数据流
                 StopPlayback();
             }
-        }
-
-        void StopPlayback()
-        {
-            try
-            {
-                Player.Stop();
-                Player.Source = null;
-            }
-            catch { }
-            _isPlaying = false;
-            _isConnecting = false;
-            StopStreamCheck();
-            StopLoadingAnimation();
-            SetPlayShape();
-            UpdateStatus("已停止");
-            UpdateNotification("已停止");
-            SleepCountdownLabel.Text = string.Empty;
-            // 停止静音监控
-            StopSilenceMonitor();
         }
 
         // 自动重连相关字段
@@ -441,41 +483,62 @@ namespace Everlook_M
 
         void OnMediaOpened(object sender, EventArgs e)
         {
-            System.Diagnostics.Debug.WriteLine("MediaOpened event fired");
+            Debug.WriteLine("MediaOpened event fired");
         }
 
-        void OnMediaEnded(object sender, EventArgs e)
-        {
-            _isPlaying = false;
-            UpdateStatus("暂停");
-            UpdateNotification("暂停");
-            SetPlayShape();
-            StopLoadingAnimation();
-            StopStreamCheck();
-            // 停止静音监控
-            StopSilenceMonitor();
-        }
-
-        void OnMediaFailed(object sender, EventArgs e)
+        // 捕获更详细的错误并尝试自动恢复（HLS优先）
+        void OnMediaFailed(object sender, MediaFailedEventArgs e)
         {
             _isConnecting = false;
             _isPlaying = false;
-            UpdateStatus("连接失败");
+            var err = e?.ErrorMessage;
+            Debug.WriteLine($"MediaFailed: {err}");
+            UpdateStatus(string.IsNullOrWhiteSpace(err) ? "连接失败" : $"连接失败：{err}");
             UpdateNotification("暂停");
             SetPlayShape();
             StopLoadingAnimation();
             SleepCountdownLabel.Text = string.Empty;
             StopStreamCheck();
-            // 停止静音监控
             StopSilenceMonitor();
+
+            // HLS 自动重试
+            _ = TryRecoverFromFailureAsync(err);
         }
 
-        // Ensure after becoming active we set last position to current to avoid immediate reconnect
+        async Task TryRecoverFromFailureAsync(string? reason)
+        {
+            // 无网络则不重试
+            try { if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet) return; } catch { }
+            if (!IsHlsCurrent()) return;
+            if (_failRetry >= FailRetryMax) { Debug.WriteLine("Recover: reached max retries"); return; }
+            _failRetry++;
+            var backoff = Math.Min(BackoffBaseSec * (1 << (_failRetry -1)), BackoffMaxSec);
+            UpdateStatus($"连接异常，重试({_failRetry}/{FailRetryMax})...");
+            UpdateNotification($"重试({_failRetry})");
+            SetLoadingShape();
+            await Task.Delay(TimeSpan.FromSeconds(backoff));
+            try
+            {
+                var url = _stations[_currentStationIndex].Stream;
+                Player.Source = MediaSource.FromUri(new Uri(url));
+                _wasReconnecting = true;
+                _isConnecting = true;
+                Player.Play();
+                StartStreamCheck();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Recover failed: " + ex.Message);
+            }
+        }
+
+        // Ensure after becoming active we reset retry counter
         void OnPlaybackBecameActive(bool fromReconnect)
         {
             _isConnecting = false;
             _isPlaying = true;
             _wasReconnecting = false;
+            _failRetry =0; // reset failure retry counter
             StopLoadingAnimation();
             SetStopShape();
             PlayPauseImage.IsEnabled = true;
@@ -843,6 +906,30 @@ namespace Everlook_M
             ShowTemporaryStatus("已取消预定");
         }
 
+        // 停止播放并清理状态（供按钮和内部复用）
+        void StopPlayback()
+        {
+            try
+            {
+                Player.Stop();
+                Player.Source = null;
+            }
+            catch { }
+
+            _isPlaying = false;
+            _isConnecting = false;
+            _failRetry =0; // 重置失败重试计数
+
+            StopStreamCheck();
+            StopLoadingAnimation();
+            SetPlayShape();
+            UpdateStatus("已停止");
+            UpdateNotification("已停止");
+            SleepCountdownLabel.Text = string.Empty;
+            // 停止静音监控
+            StopSilenceMonitor();
+        }
+
         // 静音监控（音频看门狗）
         System.Timers.Timer? _silenceTimer;
         DateTime? _silenceSince;
@@ -899,6 +986,18 @@ namespace Everlook_M
          {
          _silenceSince = null; // 一旦恢复有声立即清零
          }
+        }
+
+        void OnMediaEnded(object sender, EventArgs e)
+        {
+            _isPlaying = false;
+            UpdateStatus("暂停");
+            UpdateNotification("暂停");
+            SetPlayShape();
+            StopLoadingAnimation();
+            StopStreamCheck();
+            // 停止静音监控
+            StopSilenceMonitor();
         }
     }
 }

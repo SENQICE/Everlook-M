@@ -2,8 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
  xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
  xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
- x:Class="Everlook_M.MainPage"
- Background="{StaticResource BlackGradient}">
+ x:Class="Everlook_M.MainPage">
 
  <ContentPage.Resources>
  <LinearGradientBrush x:Key="BlackGradient">
@@ -26,10 +25,16 @@
  <RowDefinition Height="*" />
  <RowDefinition Height="Auto" />
  </Grid.RowDefinitions>
+ <!-- Add two columns to help landscape positioning -->
+ <Grid.ColumnDefinitions>
+ <ColumnDefinition Width="*" />
+ <ColumnDefinition Width="*" />
+ </Grid.ColumnDefinitions>
 
  <!-- 顶部图片，支持左右滑动切换电台 -->
  <Image x:Name="TopPicImage"
  Grid.Row="0"
+ Grid.ColumnSpan="2"
  Source="jpradio.png"
  Aspect="AspectFit"
  HeightRequest="180"
@@ -42,7 +47,7 @@
  </Image>
 
  <!-- 底部信息区 (moved to Row2) -->
- <VerticalStackLayout Grid.Row="2" Padding="20" Spacing="12">
+ <VerticalStackLayout Grid.Row="2" Grid.ColumnSpan="2" Padding="20" Spacing="12">
  <Label x:Name="StatusLabel" Text="准备就绪" FontSize="16" HorizontalTextAlignment="Center" />
  <Label x:Name="SleepCountdownLabel" Text="" FontSize="14" Opacity="0.8" HorizontalTextAlignment="Center" />
  <BoxView HeightRequest="1" BackgroundColor="#2C3136" Margin="0,8,0,0"/>
@@ -90,7 +95,7 @@
  </Grid>
 
  <!-- Overlay: centered play/pause control placed above all other content -->
- <Grid AbsoluteLayout.LayoutBounds="0.5,0.5,180,180" AbsoluteLayout.LayoutFlags="PositionProportional" InputTransparent="False">
+ <Grid x:Name="PlayOverlay" AbsoluteLayout.LayoutBounds="0.5,0.5,180,180" AbsoluteLayout.LayoutFlags="PositionProportional" InputTransparent="False">
  <!--只保留中心播放图标，确保引用 play.svg 并设置合适尺寸 -->
  <Image x:Name="PlayPauseImage"
  Source="play.png"

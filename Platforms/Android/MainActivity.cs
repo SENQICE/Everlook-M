@@ -12,20 +12,17 @@ namespace Everlook_M
         {
             base.OnCreate(savedInstanceState);
 
-            // 使用深色主主题，避免白色状态栏背景
-            this.SetTheme(Resource.Style.Maui_MainTheme);
-
+            // 状态栏/导航栏配色（无需手动切换到 MainTheme，MAUI 会从 SplashTheme 切换）
             if (Window is not null)
             {
                 Window.AddFlags(WindowManagerFlags.DrawsSystemBarBackgrounds);
                 Window.ClearFlags(WindowManagerFlags.TranslucentStatus);
-                // 设置状态栏与导航栏为纯黑
                 Window.SetStatusBarColor(Android.Graphics.Color.Black);
                 Window.SetNavigationBarColor(Android.Graphics.Color.Black);
 
                 if (Build.VERSION.SdkInt >= BuildVersionCodes.M && Window.DecorView is not null)
                 {
-                    // 使用浅色文字图标? 对于黑色背景应使用亮色图标(取消 LightStatusBar)
+                    // 使用亮色图标（取消浅色图标标志）
                     var flags = SystemUiFlags.Visible;
                     Window.DecorView.SystemUiVisibility = (StatusBarVisibility)flags;
                 }
